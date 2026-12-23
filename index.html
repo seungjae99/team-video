@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>팀 영상 보기</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#0b1433;color:#f3f6ff;font:16px/1.55 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{max-width:1240px;margin:auto;padding:20px 16px 40px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0 0 14px}
+form{max-width:420px;margin:14vh auto 0}
+label{display:block;margin-bottom:8px}
+input{width:100%;min-height:48px;padding:8px 14px;border:1px solid #6f82bd;border-radius:8px;background:#101c45;color:inherit;font:inherit}
+form button{width:100%;margin-top:10px;justify-content:center;background:#ffcd1e;color:#16161a;font-weight:700}
+form button:hover{background:#ffd94f}form button:disabled{opacity:.6;cursor:default}
+#m{min-height:1.6em}
+video{display:block;width:100%;max-height:76vh;aspect-ratio:16/9;background:#000;border-radius:10px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:14px}
+button{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 14px;border:0;border-radius:8px;background:#1a2756;color:inherit;font:inherit;text-align:left;cursor:pointer}
+nav button:hover{background:#25367a}nav button[aria-current=true]{background:#ffcd1e;color:#16161a}
+:focus-visible{outline:3px solid #46e2b8;outline-offset:2px}
+b{font-variant-numeric:tabular-nums}
+p{color:#b9c4e4;margin:16px 0 0;font-size:15px}
+</style></head><body><main>
+<form id="f"><h1>팀 영상 보기</h1><label for="pw">비밀번호</label>
+<input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<button id="go">열기</button><p id="m" role="status">받은 비밀번호를 입력하세요.</p></form>
+<section id="s" hidden><h1 id="t"></h1><video id="v" controls playsinline></video><nav id="n" aria-label="장면 바로 가기"></nav><p id="d"></p></section>
+</main><script>
+{const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;let data;
+// 파일 구조: salt 16 | iv 12 | AES-256-GCM( 길이 4 | JSON | mp4 )
+const load=async()=>{if(data)return data;const r=await fetch('video.bin');if(!r.ok)throw Error('net');
+ const total=27327244,p=[];let n=0;const g=r.body.getReader();for(;;){const{done,value}=await g.read();if(done)break;p.push(value);n+=value.length;say('영상을 받는 중 '+Math.min(100,Math.round(n/total*100))+'%')}
+ if(n!==total)throw Error('net');return data=new Uint8Array(await new Blob(p).arrayBuffer())};
+const show=buf=>{const L=new DataView(buf).getUint32(0),o=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,L))),v=$('v'),n=$('n');
+ $('t').textContent=o.title;$('d').textContent=o.note;document.title=o.title;v.poster=o.poster;v.src=URL.createObjectURL(new Blob([new Uint8Array(buf,4+L)],{type:'video/mp4'}));
+ o.scenes.forEach(([t,s])=>{const b=document.createElement('button'),k=document.createElement('b');b.type='button';k.textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');b.append(k,s);b.onclick=()=>{v.currentTime=t+.05;v.play().catch(()=>{})};n.append(b)});
+ v.ontimeupdate=v.onseeked=()=>{const i=o.scenes.findLastIndex(([t])=>t<=v.currentTime);[...n.children].forEach((b,j)=>b.setAttribute('aria-current',String(i===j&&v.currentTime>0)))};
+ $('f').hidden=true;$('s').hidden=false;v.focus()};
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;
+ try{const d=await load();say('비밀번호를 확인하는 중');
+  const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pw').value.trim()),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.subarray(0,16),iterations:600000},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  let b;try{b=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(16,28)},k,d.subarray(28))}catch{say('비밀번호가 맞지 않습니다. 다시 입력해 주세요.');$('pw').select();return}
+  $('pw').value='';show(b)
+ }catch(x){say(x.message==='net'?'영상을 받지 못했습니다. 다시 눌러 주세요.':'이 브라우저에서는 열 수 없습니다. 최신 크롬이나 엣지로 열어 주세요.')}
+ finally{$('go').disabled=false}}}
+</script></body></html>
