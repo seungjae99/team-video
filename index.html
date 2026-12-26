@@ -29,8 +29,8 @@ p{color:#b9c4e4;margin:16px 0 0;font-size:15px}
 </main><script>
 {const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;let data;
 // 파일 구조: salt 16 | iv 12 | AES-256-GCM( 길이 4 | JSON | mp4 )
-const load=async()=>{if(data)return data;const r=await fetch('video.bin');if(!r.ok)throw Error('net');
- const total=27327244,p=[];let n=0;const g=r.body.getReader();for(;;){const{done,value}=await g.read();if(done)break;p.push(value);n+=value.length;say('영상을 받는 중 '+Math.min(100,Math.round(n/total*100))+'%')}
+const load=async()=>{if(data)return data;const r=await fetch('video.bin?v=3');if(!r.ok)throw Error('net');
+ const total=29079908,p=[];let n=0;const g=r.body.getReader();for(;;){const{done,value}=await g.read();if(done)break;p.push(value);n+=value.length;say('영상을 받는 중 '+Math.min(100,Math.round(n/total*100))+'%')}
  if(n!==total)throw Error('net');return data=new Uint8Array(await new Blob(p).arrayBuffer())};
 const show=buf=>{const L=new DataView(buf).getUint32(0),o=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,L))),v=$('v'),n=$('n');
  $('t').textContent=o.title;$('d').textContent=o.note;document.title=o.title;v.poster=o.poster;v.src=URL.createObjectURL(new Blob([new Uint8Array(buf,4+L)],{type:'video/mp4'}));
